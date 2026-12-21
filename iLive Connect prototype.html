@@ -32028,6 +32028,10 @@ function ILiveConnectSimplified() {
     const [planDetail, setPlanDetail] = useState(null);
     const [hsDays] = useState(2);
     const [foStep, setFoStep] = useState(0);
+    const [entryIntent, setEntryIntent] = useState('free');
+    const [preventPaid, setPreventPaid] = useState(false);
+    const [heartAssessmentDone, setHeartAssessmentDone] = useState(false);
+    const [preventDuration, setPreventDuration] = useState('12');
     const [foPhone, setFoPhone] = useState('');
     const [foOtp, setFoOtp] = useState('');
     const [foName, setFoName] = useState('');
@@ -32743,7 +32747,7 @@ function ILiveConnectSimplified() {
     function foHead(step, total, title, sub) {
         return (React.createElement("div", { className: "flex-shrink-0" },
             React.createElement("div", { className: "flex items-center gap-3 mb-4" },
-                step > 0 && React.createElement("button", { onClick: () => setFoStep(foStep - 1), className: "flex items-center justify-center rounded-full flex-shrink-0", style: { width: 34, height: 34, border: `1px solid ${C.border}` } },
+                (foStep > 0 || entryIntent === 'plans') && React.createElement("button", { onClick: () => { if (foStep === 0 && entryIntent === 'plans') { setAppPhase('splash'); } else if (foStep === 2 && entryIntent === 'plans') { setAppPhase('entryFork'); } else { setFoStep(foStep - 1); } }, className: "flex items-center justify-center rounded-full flex-shrink-0", style: { width: 34, height: 34, border: `1px solid ${C.border}` } },
                     React.createElement(ChevronLeft, { size: 16, style: { color: C.muted } })),
                 React.createElement("div", { className: "flex-1" }, foStepper(step, total)),
                 React.createElement("span", { className: "text-xs font-bold flex-shrink-0", style: { color: C.muted } },
@@ -32807,12 +32811,15 @@ function ILiveConnectSimplified() {
             React.createElement("button", { onClick: () => { tapFeel('tap'); setHaInfo(false); }, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0 my-3", style: { background: 'linear-gradient(135deg, #4A90F0 0%, #1F5CB0 100%)', color: '#FFFFFF' } }, "Back to my result")));
     }
     function renderFreeOnboard() {
-        const total = 5;
+        const isPlansLogin = entryIntent === 'plans' && foStep < 2;
+        const isPlansHA = entryIntent === 'plans' && foStep >= 2;
+        const total = isPlansLogin ? 2 : isPlansHA ? 3 : 5;
+        const displayStep = isPlansHA ? foStep - 2 : foStep;
         const bmi = (foHt && foWt) ? (Number(foWt) / Math.pow(Number(foHt) / 100, 2)) : null;
         /* 0 · phone */
         if (foStep === 0)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(0, total, "What's your mobile number?", "We'll send a one-time code. This becomes your login — nothing else needed."),
+                foHead(displayStep, total, "What's your mobile number?", "We'll send a one-time code. This becomes your login — nothing else needed."),
                 React.createElement("div", { className: "flex-1 mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } },
                         React.createElement("div", { className: "flex gap-2.5 items-end" },
@@ -32822,15 +32829,15 @@ function ILiveConnectSimplified() {
         /* 1 · otp */
         if (foStep === 1)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(1, total, 'Enter the code', `Sent to +91 ${foPhone}. Any six digits work in this demo.`),
+                foHead(displayStep, total, 'Enter the code', `Sent to +91 ${foPhone}. Any six digits work in this demo.`),
                 React.createElement("div", { className: "flex-1 mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } }, foInput(null, foOtp, setFoOtp, '• • • • • •', true)),
                     React.createElement("div", { className: "text-sm font-bold text-center mt-4", style: { color: C.navy } }, "Resend code")),
-                React.createElement("button", { onClick: () => { tapFeel('tap'); setFoStep(2); }, disabled: foOtp.replace(/[^0-9]/g, '').length < 6, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0", style: { background: 'linear-gradient(135deg, #3B7FC9 0%, #1F5C9E 100%)', color: '#FFFFFF', opacity: foOtp.replace(/[^0-9]/g, '').length < 6 ? 0.4 : 1, boxShadow: '0 6px 18px rgba(31,92,158,0.32)' } }, "Verify")));
+                React.createElement("button", { onClick: () => { tapFeel('tap'); if (entryIntent === 'plans') { setSignupPhone(foPhone); setNeedCat(null); setNeedProg(null); setPvSheet(null); setAppPhase('entryFork'); } else { setFoStep(2); } }, disabled: foOtp.replace(/[^0-9]/g, '').length < 6, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0", style: { background: 'linear-gradient(135deg, #3B7FC9 0%, #1F5C9E 100%)', color: '#FFFFFF', opacity: foOtp.replace(/[^0-9]/g, '').length < 6 ? 0.4 : 1, boxShadow: '0 6px 18px rgba(31,92,158,0.32)' } }, "Verify")));
         /* 2 · about you */
         if (foStep === 2)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(2, total, 'Tell us about yourself', 'Your age, sex and measurements decide how we assess your heart risk.'),
+                foHead(displayStep, total, 'Tell us about yourself', 'Your age, sex and measurements decide how we assess your heart risk.'),
                 React.createElement("div", { className: "flex-1 overflow-y-auto mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } },
                         foInput('Full name', foName, setFoName, 'Rahul Chandola'),
@@ -32851,7 +32858,7 @@ function ILiveConnectSimplified() {
         /* 3 · health profile */
         if (foStep === 3)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(3, total, 'Your health history', 'Answer honestly — this is the assessment your doctor will review with you.'),
+                foHead(displayStep, total, 'Your health history', 'Answer honestly — this is the assessment your doctor will review with you.'),
                 React.createElement("div", { className: "flex-1 overflow-y-auto mt-6 space-y-5" },
                     React.createElement("div", null,
                         React.createElement("div", { className: "text-xs font-bold mb-2.5", style: { color: C.muted, letterSpacing: '0.08em' } }, "YOUR MOST RECENT BLOOD PRESSURE"),
@@ -32890,7 +32897,7 @@ function ILiveConnectSimplified() {
                     } if (!foSmoking || !foFamily) {
                         alert('Please answer the smoking and family-history questions.');
                         return;
-                    } tapFeel('success'); setFoStep(4); setRvAnim(0); setTimeout(() => { setFoStep(5); const target = assessCVD(foProfile()).pct; const t0 = Date.now(); if (rvTimerRef.current)
+                    } tapFeel('success'); setFoStep(4); setRvAnim(0); setTimeout(() => { setFoStep(5); setHeartAssessmentDone(true); const target = assessCVD(foProfile()).pct; const t0 = Date.now(); if (rvTimerRef.current)
                         clearInterval(rvTimerRef.current); rvTimerRef.current = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / 1600); const e = 1 - Math.pow(1 - k, 3); setRvAnim(target * e); if (k >= 1) {
                         clearInterval(rvTimerRef.current);
                         setRvAnim(target);
@@ -33042,7 +33049,7 @@ function ILiveConnectSimplified() {
                     setOnboardingDone(true);
                     setAppPhase('main');
                 } }),
-            React.createElement("button", { onClick: () => { tapFeel('success'); setCareRisk({ level: r.band, col: r.color, pct: `${r.pct.toFixed(1)}%`, heartAge: r.heartAge, bestCase: r.bestCase.toFixed(1), levers: r.levers }); setSignupName(foName); goFreeHome(); }, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0 my-3", style: { background: 'linear-gradient(135deg, #4A90F0 0%, #1F5CB0 100%)', color: '#FFFFFF', boxShadow: '0 8px 22px rgba(31,92,176,0.4)', opacity: rvAnim >= r.pct ? 1 : 0.5, transition: 'opacity .5s ease' } }, "Go to my dashboard \u2192")));
+            React.createElement("button", { onClick: () => { tapFeel('success'); setCareRisk({ level: r.band, col: r.color, pct: `${r.pct.toFixed(1)}%`, heartAge: r.heartAge, bestCase: r.bestCase.toFixed(1), levers: r.levers }); setSignupName(foName); if (preventPaid) { setIsSubscribed(true); setSelectedPlan('essential'); setEnrolledPrograms(['iLive Prevent']); setOnboardingDone(true); setActiveTab('home'); setAppPhase('main'); setPreventPaid(false); } else { goFreeHome(); } }, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0 my-3", style: { background: 'linear-gradient(135deg, #4A90F0 0%, #1F5CB0 100%)', color: '#FFFFFF', boxShadow: '0 8px 22px rgba(31,92,176,0.4)', opacity: rvAnim >= r.pct ? 1 : 0.5, transition: 'opacity .5s ease' } }, "Go to my dashboard \u2192")));
     }
     /* ---- ONE recommendation, chosen for them ---- */
     function renderFreeRecommend() {
@@ -33302,7 +33309,8 @@ function ILiveConnectSimplified() {
             said, with the member's own risk figure, why a heart assessment is
             recommended. A badge contradicting nothing is still furniture.
        ========================================================================== */
-    function renderNeedsPicker() {
+    function renderNeedsPicker(opts) {
+        const showFreeRow = !!(opts && opts.showFreeRow);
         const D = { hair: 'rgba(255,255,255,.14)', ink: '#FFFFFF', ink2: '#C6D8EC', ink3: '#93AECB' };
         /* 28 Nov: the home led with ₹4,333/month, which is the TWELVE-month
            rate — the cheapest number in the scheme and not what anyone is being
@@ -33356,6 +33364,27 @@ function ILiveConnectSimplified() {
                 g: 'linear-gradient(135deg, #2F5A88 0%, #26486C 55%, #1E3A58 100%)',
                 onTap: () => { setPlanDetail('essential'); setShowPlans(true); } },
         ];
+        if (showFreeRow) {
+            ROWS.push({
+                id: 'free',
+                e: '🎁',
+                t: 'Try iLive free',
+                sub: heartAssessmentDone ? 'Reuse your heart check and enter your free care home' : '3-minute heart assessment, then your free care home',
+                price: '₹0',
+                g: 'linear-gradient(135deg, #1E7E5A 0%, #145C41 55%, #0E4430 100%)',
+                onTap: () => {
+                    setPreventPaid(false);
+                    setIsSubscribed(false);
+                    setSelectedPlan(null);
+                    if (heartAssessmentDone) {
+                        goFreeHome();
+                    } else {
+                        setAppPhase('freeOnboard');
+                        setFoStep(2);
+                    }
+                },
+            });
+        }
         return (React.createElement("div", null,
             React.createElement("div", { className: "font-display px-1.5", style: { fontSize: 19, fontWeight: 500, color: D.ink, letterSpacing: '-0.02em', marginBottom: 10 } }, "How can iLive help you?"),
             React.createElement("div", { className: "space-y-2.5" },
@@ -33966,50 +33995,68 @@ function ILiveConnectSimplified() {
                 React.createElement("div", { className: "font-display text-2xl mb-2", style: { color: C.text, fontWeight: 800 } }, "iLive Connect"),
                 React.createElement("div", { className: "font-display text-xl mb-3", style: { color: C.navy, fontWeight: 700 } }, "Know your heart. Start free."),
                 React.createElement("div", { className: "text-sm", style: { color: C.muted, lineHeight: 1.6 } }, "A 3-minute assessment gives you your cardiovascular risk, your heart age, and the three things to do this week. Then a doctor, a nutritionist and a physiotherapist \u2014 at no cost.")),
-            React.createElement("button", { onClick: () => { tapFeel('tap'); setAppPhase('freeOnboard'); setFoStep(0); }, className: "w-full rounded-2xl py-4 text-base font-bold", style: { background: 'linear-gradient(135deg, #3B7FC9 0%, #1F5C9E 100%)', color: '#FFFFFF', boxShadow: '0 6px 18px rgba(31,92,158,0.32)' } }, "Start my free heart check"),
+            React.createElement("button", { onClick: () => { tapFeel('tap'); setEntryIntent('free'); setPreventPaid(false); setAppPhase('freeOnboard'); setFoStep(0); }, className: "w-full rounded-2xl py-4 text-base font-bold", style: { background: 'linear-gradient(135deg, #3B7FC9 0%, #1F5C9E 100%)', color: '#FFFFFF', boxShadow: '0 6px 18px rgba(31,92,158,0.32)' } }, "Start my free heart check"),
             React.createElement("div", { className: "text-xs font-semibold -mt-2", style: { color: C.muted } }, "3 minutes \u00B7 no payment required"),
-            React.createElement("button", { onClick: () => setAppPhase('entryFork'), className: "text-sm font-bold", style: { color: C.navy, background: 'none' } }, "Already know what you need? Explore iLive plans \u2192"),
+            React.createElement("button", { onClick: () => { tapFeel('tap'); setEntryIntent('plans'); setNeedCat(null); setNeedProg(null); setPvSheet(null); setAppPhase('freeOnboard'); setFoStep(0); }, className: "text-sm font-bold", style: { color: C.navy, background: 'none' } }, "Already know what you need? Explore iLive plans \u2192"),
             /* iLive Circles on the front page: the same invitation card as inside the app (guest preview) */
             React.createElement("div", { style: { width: '100%', marginTop: 6, textAlign: 'left' } }, React.createElement(TgInviteCard, Object.assign(tgSlim(tgInviteCopy(TGS.load(), null, [])), { chips: null, cta: 'Preview', onClick: () => { tapFeel('tap'); TGS.set(x => Object.assign({}, x, { ui: Object.assign({}, x.ui, { entry: 'guest' }) })); setOnboardingDone(true); setActiveTab('together'); setAppPhase('main'); } })))));
     }
     function renderEntryFork() {
-        return (React.createElement("div", { className: "h-full flex flex-col gap-4 pt-1" },
-            React.createElement("div", { className: "flex-shrink-0" },
-                React.createElement("div", { className: "font-display text-2xl mb-1", style: { color: C.text, fontWeight: 800 } }, "One app for every stage of your health."),
-                React.createElement("div", { className: "text-sm font-medium", style: { color: C.muted } }, "Continuous monitoring \u00B7 immediate response \u00B7 personalized care. Pick your path \u2014 or simply try it free.")),
-            React.createElement("div", { className: "flex-1 overflow-y-auto space-y-2.5 pb-2" },
-                React.createElement("button", { onClick: () => { setPlanDetail('heartScreen'); setShowPlans(true); }, className: "w-full rounded-2xl p-4 text-left", style: { background: 'linear-gradient(140deg, #8F3A52 0%, #521D2E 100%)', boxShadow: '0 1px 2px rgba(82,29,46,0.08), 0 12px 26px rgba(82,29,46,0.16)' } },
-                    React.createElement("div", { className: "flex items-center gap-3" },
-                        React.createElement("div", { className: "flex items-center justify-center rounded-xl flex-shrink-0", style: { width: 42, height: 42, background: 'rgba(255,255,255,0.16)', fontSize: 21 } }, "\u2764\uFE0F"),
-                        React.createElement("div", { className: "flex-1" },
-                            React.createElement("div", { className: "flex items-center justify-between gap-2" },
-                                React.createElement("span", { className: "text-base font-bold", style: { color: '#FFFFFF' } },
-                                    "iLive Heart Check ",
-                                    React.createElement("span", { className: "text-xs font-bold px-2 py-0.5 rounded-full ml-1", style: { background: 'rgba(255,255,255,0.2)', color: '#FFFFFF' } }, "START HERE")),
-                                React.createElement("span", { className: "text-xs font-bold flex-shrink-0", style: { color: '#FFFFFF' } }, HEART_CHECK.priceText)),
-                            React.createElement("div", { style: { fontSize: 11, color: 'rgba(255,255,255,0.85)', fontWeight: 600, lineHeight: 1.35, marginTop: 2 } }, "Know your heart. Two days, full analysis, cardiologist report call \u2192")))),
-                [...PLANS].sort((a, b) => ({ heartScreen: 0, connect: 1, connectPlus: 2, prive: 3, essential: 4 }[a.id] ?? 9) - ({ heartScreen: 0, connect: 1, connectPlus: 2, prive: 3, essential: 4 }[b.id] ?? 9)).map(plan => (React.createElement("button", { key: plan.id, onClick: () => { setPlanDetail(plan.id); setShowPlans(true); }, className: "w-full rounded-2xl p-4 text-left", style: { background: plan.grad, boxShadow: '0 1px 2px rgba(21,62,111,0.06), 0 12px 26px rgba(21,62,111,0.13)' } },
-                    React.createElement("div", { className: "flex items-center gap-3" },
-                        React.createElement("div", { className: "flex items-center justify-center rounded-xl flex-shrink-0", style: { width: 42, height: 42, background: 'rgba(255,255,255,0.16)', fontSize: 21 } }, plan.emoji),
-                        React.createElement("div", { className: "flex-1" },
-                            React.createElement("div", { className: "flex items-center justify-between gap-2" },
-                                React.createElement("span", { className: "text-base font-bold", style: { color: '#FFFFFF' } }, plan.name),
-                                React.createElement("span", { className: "text-xs font-bold flex-shrink-0", style: { color: '#FFFFFF' } }, plan.price)),
-                            React.createElement("div", { style: { fontSize: 11, color: 'rgba(255,255,255,0.85)', fontWeight: 600, lineHeight: 1.35, marginTop: 2 } },
-                                plan.tagline,
-                                " See what\u2019s included \u2192")))))),
-                React.createElement("button", { onClick: () => { setEntryType('organic'); setAppPhase('signup'); }, className: "w-full rounded-2xl p-4 text-left", style: { background: C.panel, border: '2px solid rgba(30,158,106,0.5)', boxShadow: '0 8px 22px rgba(30,158,106,0.14)' } },
-                    React.createElement("div", { className: "flex items-center gap-3" },
-                        React.createElement("div", { className: "flex items-center justify-center rounded-xl flex-shrink-0", style: { width: 42, height: 42, background: 'rgba(30,158,106,0.12)', fontSize: 21 } }, "\uD83C\uDF81"),
-                        React.createElement("div", { className: "flex-1" },
-                            React.createElement("div", { className: "flex items-center justify-between gap-2" },
-                                React.createElement("span", { className: "text-base font-bold", style: { color: C.text } }, "Try iLive free"),
-                                React.createElement("span", { className: "text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0", style: { background: 'rgba(30,158,106,0.12)', color: '#1E9E6A' } }, "\u20B90")),
-                            React.createElement("div", { style: { fontSize: 11, color: C.muted, fontWeight: 600, lineHeight: 1.4, marginTop: 2 } }, "One full care round designed for you \u2014 doctor call in 30 min, nutritionist & physio next day \u00B7 2 iLive doctor calls \u00B7 labs, medicines, second opinion & Health Passport free forever"))),
-                    React.createElement("div", { className: "w-full rounded-xl py-2.5 text-sm font-bold text-center mt-3", style: { background: 'linear-gradient(135deg, #23B27A 0%, #178A5C 100%)', color: '#FFFFFF' } }, "Start free \u2192")),
-                React.createElement("div", { className: "flex items-center justify-between gap-2 pt-1" },
-                    React.createElement("button", { onClick: () => { setEntryType('discharge'); setAppPhase('signup'); }, className: "flex-1 rounded-xl px-3 py-2.5 text-xs font-bold text-left", style: { background: C.panelLight, color: C.text } }, "\uD83C\uDFE5 My doctor referred me \u2192"),
-                    React.createElement("button", { onClick: () => { setEntryType('wound'); setAppPhase('signup'); }, className: "flex-1 rounded-xl px-3 py-2.5 text-xs font-bold text-left", style: { background: 'rgba(194,24,91,0.07)', color: '#C2185B' } }, "\uD83E\uDE79 I need wound care \u2192")))));
+        if (pvSheet === 'devices')
+            return renderDeviceStore();
+        if (needProg)
+            return renderNeedProgram();
+        if (needCat)
+            return renderNeedList();
+        const D = { bg: '#0B2039', ink: '#FFFFFF', ink3: '#93AECB' };
+        return (React.createElement("div", { className: "-mx-4 -mt-4 px-4 pt-5 pb-6", style: { background: D.bg, color: D.ink, minHeight: '100%' } },
+            React.createElement("div", { className: "flex items-center justify-between mb-3 px-1.5" },
+                React.createElement("div", { style: { fontSize: 11, letterSpacing: 1.5, color: D.ink3, fontWeight: 700 } }, foPhone ? `SIGNED IN · +91 ${foPhone}` : 'PAID PLANS SESSION'),
+                heartAssessmentDone && React.createElement("span", { className: "text-xs font-bold px-2.5 py-0.5 rounded-full", style: { background: 'rgba(95,220,168,0.14)', color: '#5FDCA8' } }, "Heart check saved")),
+            renderNeedsPicker({ showFreeRow: true })));
+    }
+    function renderPreventPay() {
+        const isAnnual = preventDuration !== '6';
+        const priceLabel = isAnnual ? PREVENT_PRICING.annualText : PREVENT_PRICING.halfYearText;
+        const perMoLabel = isAnnual ? '₹1,542/month · 12 months' : '₹1,850/month · 6 months';
+        return (React.createElement("div", { className: "h-full flex flex-col justify-between gap-4 pt-1" },
+            React.createElement("div", { className: "flex-1 overflow-y-auto space-y-4" },
+                React.createElement("button", { onClick: () => { tapFeel('tap'); setAppPhase('entryFork'); }, className: "flex items-center gap-1.5 text-sm font-semibold", style: { color: C.muted } },
+                    React.createElement(ChevronLeft, { size: 18, style: { color: C.muted } }),
+                    " Back to plans"),
+                React.createElement("div", { className: "rounded-2xl p-5", style: { background: 'linear-gradient(140deg, #2C5A8F 0%, #16304F 100%)', color: '#FFFFFF' } },
+                    React.createElement("div", { style: { fontSize: 28, lineHeight: 1 } }, "\uD83D\uDEE1\uFE0F"),
+                    React.createElement("div", { className: "font-display text-2xl font-bold mt-2" }, "iLive Prevent"),
+                    React.createElement("div", { className: "text-sm mt-1", style: { color: 'rgba(255,255,255,0.85)' } }, "Complete payment to activate your smart health band and preventive care.")),
+                React.createElement("div", { className: "rounded-2xl p-4 space-y-2.5", style: { background: C.panel, border: `1px solid ${C.border}` } },
+                    React.createElement("div", { className: "text-sm font-bold", style: { color: C.text } }, "Select duration"),
+                    [['12', '12 months', PREVENT_PRICING.annualText, 'BEST VALUE'], ['6', '6 months', PREVENT_PRICING.halfYearText, null]].map(([id, label, pr, badge]) => (React.createElement("button", { key: id, onClick: () => { tapFeel('select'); setPreventDuration(id); }, className: "w-full flex items-center justify-between rounded-xl px-4 py-3 text-left", style: { background: preventDuration === id ? 'rgba(43,108,176,0.10)' : C.panelLight, border: preventDuration === id ? '2px solid #2B6CB0' : `1px solid ${C.border}` } },
+                        React.createElement("div", null,
+                            React.createElement("span", { className: "text-sm font-bold", style: { color: C.text } }, label),
+                            badge && React.createElement("span", { className: "text-xs font-bold ml-2", style: { color: '#8E6F2E' } }, badge)),
+                        React.createElement("span", { className: "text-sm font-bold", style: { color: C.navy } }, pr))))),
+                React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } },
+                    React.createElement("div", { className: "flex items-center justify-between" },
+                        React.createElement("span", { className: "text-sm font-semibold", style: { color: C.muted } }, "Total payable"),
+                        React.createElement("span", { className: "font-display text-xl font-bold", style: { color: C.text } }, priceLabel)),
+                    React.createElement("div", { className: "text-xs mt-1", style: { color: C.muted } }, perMoLabel + ' · 14-day money-back guarantee'),
+                    React.createElement("div", { className: "text-xs font-semibold mt-2.5", style: { color: C.navy } }, heartAssessmentDone ? "Your previous Heart Assessment will be reused after payment." : "Next step after payment: 3-minute Heart Assessment."))),
+            React.createElement("button", { onClick: () => {
+                    tapFeel('success');
+                    setPreventPaid(true);
+                    setIsSubscribed(true);
+                    setSelectedPlan('essential');
+                    setEnrolledPrograms(['iLive Prevent']);
+                    if (heartAssessmentDone) {
+                        setOnboardingDone(true);
+                        setActiveTab('home');
+                        setAppPhase('main');
+                        setPreventPaid(false);
+                    } else {
+                        setAppPhase('freeOnboard');
+                        setFoStep(2);
+                    }
+                }, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0", style: { background: 'linear-gradient(135deg, #2C5A8F 0%, #16304F 100%)', color: '#FFFFFF', boxShadow: '0 8px 22px rgba(21,62,111,0.3)' } }, `Pay ${priceLabel} & Continue`)));
     }
     function renderSignup() {
         return (React.createElement("div", { className: "h-full flex flex-col justify-center gap-6 px-2" },
@@ -34377,7 +34424,7 @@ function ILiveConnectSimplified() {
                         React.createElement("div", { className: "text-xs mt-2.5 font-medium", style: { color: C.muted, lineHeight: 1.5 } }, "Your iLive monitoring device becomes yours with the annual plan."))),
                     React.createElement("button", { onClick: () => { tapFeel('success'); setSelectedPlan(detail.id); setIsSubscribed(true); setShowPlans(false); setPlanDetail(null); setCareRisk(careRisk || { level: 'Moderate', col: '#C77E1A', pct: '10–15%' }); if (detail.id === 'essential') {
                             setEnrolledPrograms(['iLive Prevent']);
-                            setAppPhase(appPhase === 'entryFork' ? 'signup' : 'ready');
+                            setAppPhase(appPhase === 'entryFork' ? 'preventPay' : 'ready');
                         }
                         else {
                             setEnrolledPrograms([]);
@@ -46725,8 +46772,37 @@ function ILiveConnectSimplified() {
                 React.createElement("div", { className: "text-xs", style: { color: C.muted } }, "Your onboarding call is a good place to start \u2014 the doctor can look at these numbers with you."))),
             React.createElement("button", { onClick: () => setAppPhase(onboardingDone ? 'main' : 'ready'), className: "w-full rounded-2xl py-4 text-base font-bold", style: { background: C.green, color: C.ink } }, "Continue")));
     }
+    function handleDemoAutofill() {
+        tapFeel('select');
+        if (appPhase === 'freeOnboard') {
+            if (foStep === 0) {
+                setFoPhone('9811043221');
+            } else if (foStep === 1) {
+                setFoOtp('123456');
+            } else if (foStep === 2) {
+                setFoName('Rahul Chandola');
+                setFoAge('46');
+                setFoSex('Male');
+                setFoHt('174');
+                setFoWt('86');
+            } else if (foStep === 3) {
+                setFoSbp('138');
+                setFoDbp('88');
+                setFoConds(['bp']);
+                setFoSmoking('Never');
+                setFoFamily('No');
+            }
+        } else if (appPhase === 'signup') {
+            setSignupName(foName || 'Rahul Chandola');
+            setSignupPhone(foPhone || '9811043221');
+            setPrimaryDoctor('Dr. Mehta');
+        }
+    }
     /* ---------- SHELL ---------- */
-    return (React.createElement("div", { className: "min-h-screen w-full flex items-center justify-center p-4", style: { background: 'radial-gradient(1100px 650px at 18% -5%, #2A5E9F 0%, #153E6F 52%, #0D2947 100%)' } },
+    return (React.createElement("div", { className: "min-h-screen w-full flex flex-col items-center justify-center gap-3 p-4", style: { background: 'radial-gradient(1100px 650px at 18% -5%, #2A5E9F 0%, #153E6F 52%, #0D2947 100%)' } },
+        React.createElement("div", { className: "flex items-center justify-between px-2", style: { width: 'min(400px, 94vw)' } },
+            React.createElement("span", { className: "text-xs font-semibold", style: { color: 'rgba(255,255,255,0.65)' } }, "Prototype Controls"),
+            React.createElement("button", { onClick: handleDemoAutofill, className: "rounded-full px-3.5 py-1.5 text-xs font-bold", style: { background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.28)', backdropFilter: 'blur(8px)' } }, "\u2728 Demo Autofill")),
         React.createElement("style", null, `
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
         .font-display { font-family: 'Sora', system-ui, sans-serif; }
@@ -46793,6 +46869,7 @@ function ILiveConnectSimplified() {
                 : appPhase === 'splash' ? renderSplash()
                     : appPhase === 'freeOnboard' ? (foStep >= 6 ? renderFreeRecommend() : renderFreeOnboard())
                         : appPhase === 'entryFork' ? renderEntryFork()
+                            : appPhase === 'preventPay' ? renderPreventPay()
                             : appPhase === 'signup' ? renderSignup()
                                 : appPhase === 'dischargePay' ? renderDischargePay()
                                     : appPhase === 'programPick' ? renderProgramPick()
